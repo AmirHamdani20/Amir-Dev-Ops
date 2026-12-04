@@ -59,8 +59,65 @@ services:
       - sonarqube_extensions:/opt/sonarqube/extensions
       - sonarqube_logs:/opt/sonarqube/logs
 
+  jenkins:
+    build:
+      context: ./ci/jenkins
+    image: task-manager-jenkins:local
+    container_name: task-manager-jenkins
+    profiles: ["ci"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - jenkins_home:/var/jenkins_home
+    networks:
+      - default
+      - jenkins-control
+    depends_on:
+      - sonarqube
+      - docker-socket-proxy
+
+  docker-socket-proxy:
+    image: alpine/socat:latest
+    container_name: task-manager-docker-socket-proxy
+    profiles: ["ci"]
+    restart: unless-stopped
+    entrypoint: ["socat"]
+    command: ["tcp-listen:2375,fork,reuseaddr", "unix-connect:/var/run/docker.sock"]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - jenkins-control
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    container_name: task-manager-ngrok
+    profiles: ["tunnel"]
+    restart: unless-stopped
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    command: ["http", "jenkins:8080", "--log", "stdout"]
+    depends_on:
+      - jenkins
+    networks:
+      - default
+
+  jenkins-agent-image:
+    image: java-jenkins-agent:1.0
+    profiles: ["agent-build"]
+    build:
+      context: ./ci/jenkins/agent
+
 volumes:
   postgres_data:
   sonarqube_data:
   sonarqube_extensions:
   sonarqube_logs:
+  jenkins_home:
+
+networks:
+  default:
+    name: task-manager_default
+  jenkins-control:
+    name: task-manager_jenkins-control
+    internal: true

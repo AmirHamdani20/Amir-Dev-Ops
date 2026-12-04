@@ -16,22 +16,47 @@ Build the application image and start the API and PostgreSQL together:
 docker compose up --build -d
 ```
 
-Compose waits for PostgreSQL to be healthy before starting the API. The API listens on `http://localhost:8080` and the database on `localhost:5432`. The default database and credentials are `task_manager`, `task_manager`, and `task_manager`; override them with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` if needed.
+Compose waits for PostgreSQL to be healthy before starting the API. The API listens on `http://localhost:8081` and the database on `localhost:5432`. The default database and credentials are `task_manager`, `task_manager`, and `task_manager`; override them with `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` if needed.
 
-The task manager interface runs in its own Nginx container at <http://localhost:3001>. It proxies API requests to the Java app container, which remains available at <http://localhost:8080>; Swagger API documentation is at <http://localhost:8080/swagger-ui/index.html>. You can create, edit, complete, search, filter, and delete tasks from the frontend.
+The task manager interface runs in its own Nginx container at <http://localhost:3001>. It proxies API requests to the Java app container, which remains available at <http://localhost:8081>; Swagger API documentation is at <http://localhost:8081/swagger-ui/index.html>. You can create, edit, complete, search, filter, and delete tasks from the frontend.
 
-## Local SonarQube for Jenkins
+## Portable Jenkins CI and GitHub webhooks
 
-The Compose stack also includes a local SonarQube Community server at <http://localhost:9000>. Start it with `docker compose up -d sonarqube`. First startup can take several minutes; sign in with the initial `admin` / `admin` credentials and set a new password when prompted.
+The repository includes Dockerfiles and Compose services for a Jenkins controller, its Docker socket proxy, and the ngrok tunnel. Jenkins and ngrok are opt-in profiles, so the regular app stack does not start them. Docker Desktop with Linux containers and internet access is required.
 
-To let Jenkins use this server, install the SonarQube Scanner for Jenkins plugin and restart Jenkins. Add a Jenkins SonarQube installation named `TaskManagerSonarQube` with server URL `http://host.docker.internal:9000`, and select a SonarQube user token stored as a Jenkins secret-text credential. Do not commit the token to this repository. The Jenkinsfile's analysis stage uses the Maven scanner and project key `task-manager`.
+1. Copy `.env.example` to `.env` and add your ngrok authtoken from your ngrok account. Do not commit `.env` or share its contents.
+2. Build the Jenkins agent image and start the application, PostgreSQL, SonarQube, Jenkins, and the Docker proxy:
 
-For the Quality gate stage, add a webhook in SonarQube under **Administration → Configuration → Webhooks** pointing to `http://host.docker.internal:8080/sonarqube-webhook/`. Jenkins must be reachable on host port 8080, and the SonarQube Scanner for Jenkins plugin must be installed. The pipeline requires an online Java/Maven agent. SonarQube data is stored in named Docker volumes and survives `docker compose down`; `docker compose down -v` removes those volumes.
+   ```shell
+   docker compose --profile agent-build build jenkins-agent-image
+   docker compose --profile ci up --build -d
+   ```
+
+3. Open <http://localhost:8080>, complete Jenkins's first-run setup, and create an administrator account. The Jenkins image installs the GitHub, Docker, Pipeline, and SonarQube plugins when it is built.
+4. In **Manage Jenkins → Clouds**, add a Docker cloud named `java-cloud`:
+   - Docker Host URI: `tcp://docker-socket-proxy:2375`; test the connection before saving.
+   - Add an enabled template with label and name `java-agent-template`, image `java-jenkins-agent:1.0`, and connect method **Attach Docker container**.
+   - Set remote file system root to `/home/jenkins/agent`, usage to only build matching labels, and container network to `task-manager_default`.
+   - Keep the template capacity at `1`. The socket proxy is only on a private Compose network; do not publish port 2375.
+5. Create a Pipeline job from this GitHub repository, set its script path to `Jenkinsfile`, and enable **GitHub hook trigger for GITScm polling**. Add repository credentials in Jenkins if the GitHub repository is private.
+6. Configure SonarQube at <http://localhost:9000>. On first sign-in, change the initial `admin` password. In Jenkins, add a SonarQube server named `TaskManagerSonarQube` with URL `http://sonarqube:9000`. Create a SonarQube token and store it in Jenkins as a Secret text credential with ID `sonarqube-token`; never put the token in this repository. In SonarQube, add a webhook to `http://jenkins:8080/sonarqube-webhook/`.
+7. Start the tunnel after Jenkins and its job are configured:
+
+   ```shell
+   docker compose --profile ci --profile tunnel up -d
+   docker compose logs -f ngrok
+   ```
+
+   Copy the HTTPS forwarding URL from the ngrok output. In the GitHub repository's **Settings → Webhooks**, add `<ngrok-https-url>/github-webhook/`, select `application/json`, and enable push events. A free ngrok URL can change after restarting ngrok, in which case update the GitHub webhook. A reserved ngrok domain avoids that URL change.
+
+The Jenkins controller, agent image, and ngrok container can be recreated from these files. Jenkins configuration, job history, and credentials are stored in the `jenkins_home` volume on that laptop and are not part of the repository. Set up the Jenkins cloud, job, SonarQube token, and GitHub webhook once on each new laptop. The Docker socket gives Jenkins control of that laptop's Docker engine; use this setup only on a trusted device, and never expose the Docker proxy port publicly.
+
+SonarQube data is stored in named Docker volumes and survives `docker compose down`; `docker compose down -v` removes those volumes.
 
 ## API documentation
 
-- Swagger UI: <http://localhost:8080/swagger-ui/index.html>
-- OpenAPI JSON: <http://localhost:8080/v3/api-docs>
+- Swagger UI: <http://localhost:8081/swagger-ui/index.html>
+- OpenAPI JSON: <http://localhost:8081/v3/api-docs>
 
 ## Endpoints
 
