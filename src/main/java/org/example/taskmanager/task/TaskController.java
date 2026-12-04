@@ -36,7 +36,7 @@ public class TaskController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Get a task by ID")
+    @Operation(summary = "Get a task by ID", description = "Returns the task matching the supplied ID")
     public TaskResponse findById(@PathVariable Long id) {
         return taskService.findById(id);
     }
