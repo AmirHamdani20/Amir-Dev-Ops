@@ -18,6 +18,7 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 import java.net.URI;
 import java.util.List;
 
+// Exposes task CRUD operations over HTTP.
 @RestController
 @RequestMapping("/api/tasks")
 @Tag(name = "Tasks", description = "Create and manage tasks")
