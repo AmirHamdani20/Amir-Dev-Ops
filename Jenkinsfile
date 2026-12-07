@@ -1,6 +1,9 @@
 pipeline {
     agent { label 'java-agent-template' }
     options { skipDefaultCheckout(true) }
+    triggers {
+        githubPush()
+    }
 
     stages {
         stage('Checkout') {
@@ -22,14 +25,13 @@ pipeline {
             }
         }
 
-        // stage('SonarQube analysis') {
-        //     steps {
-        //         withSonarQubeEnv('TaskManagerSonarQube') {
-        //             sh 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar -Dsonar.projectKey=task-manager'
-        //         }
-        //     }
-        // }
-
+        stage('SonarQube analysis') {
+            steps {
+                withSonarQubeEnv('TaskManagerSonarQube') {
+                    sh 'mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar -Dsonar.projectKey=task-manager'
+                }
+            }
+        }
     }
 
     post {

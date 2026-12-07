@@ -36,10 +36,10 @@ The repository includes Dockerfiles and Compose services for a Jenkins controlle
 4. In **Manage Jenkins → Clouds**, add a Docker cloud named `java-cloud`:
    - Docker Host URI: `tcp://docker-socket-proxy:2375`; test the connection before saving.
    - Add an enabled template with label and name `java-agent-template`, image `java-jenkins-agent:1.0`, and connect method **Attach Docker container**.
-   - Set remote file system root to `/home/jenkins/agent`, usage to only build matching labels, and container network to `task-manager_default`.
+   - Set remote file system root to `/home/jenkins/agent` (created in the agent image), usage to only build matching labels, and container network to `task-manager_default`.
    - Keep the template capacity at `1`. The socket proxy is only on a private Compose network; do not publish port 2375.
-5. Create a Pipeline job from this GitHub repository, set its script path to `Jenkinsfile`, and enable **GitHub hook trigger for GITScm polling**. Add repository credentials in Jenkins if the GitHub repository is private.
-6. Configure SonarQube at <http://localhost:9000>. On first sign-in, change the initial `admin` password. In Jenkins, add a SonarQube server named `TaskManagerSonarQube` with URL `http://sonarqube:9000`. Create a SonarQube token and store it in Jenkins as a Secret text credential with ID `sonarqube-token`; never put the token in this repository. In SonarQube, add a webhook to `http://jenkins:8080/sonarqube-webhook/`.
+5. Create a Pipeline job from this GitHub repository. Configure **Pipeline script from SCM** with the repository URL, branch specifier `*/main`, and script path `Jenkinsfile`. Enable **GitHub hook trigger for GITScm polling**. The Jenkinsfile also declares the GitHub push trigger. Add repository credentials in Jenkins if the GitHub repository is private.
+6. Configure SonarQube at <http://localhost:9000>. On first sign-in, change the initial `admin` password. In Jenkins, add a SonarQube server named `TaskManagerSonarQube` with URL `http://sonarqube:9000` and select the `sonarqube-token` credential. Create a SonarQube token and store it in Jenkins as a Secret text credential with ID `sonarqube-token`; never put the token in this repository. In SonarQube, add a webhook to `http://jenkins:8080/sonarqube-webhook/`.
 7. Start the tunnel after Jenkins and its job are configured:
 
    ```shell
