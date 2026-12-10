@@ -111,6 +111,17 @@ kubectl get deployments,replicasets,pods,services
 kubectl port-forward service/task-manager-service 8085:80
 ```
 
+## Monitoring & Observability (Prometheus & Grafana)
+
+The application exposes health and metrics endpoints via Spring Boot Actuator and Micrometer:
+
+- **Health endpoint:** <http://localhost:8081/actuator/health>
+- **Prometheus metrics:** <http://localhost:8081/actuator/prometheus>
+- **Prometheus UI:** <http://localhost:9090>
+- **Grafana Dashboard:** <http://localhost:3000> *(default login: `admin` / `admin`; override with `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` in `.env`)*
+
+Grafana automatically provisions the Prometheus datasource and loads the **Task Manager — Health & Metrics** dashboard (`monitoring/grafana/dashboards/task-manager-overview.json`) showing API UP/DOWN status, uptime, HTTP request rate, JVM heap/memory usage, CPU usage, and PostgreSQL HikariCP connections.
+
 ## Run tests
 
 ```shell

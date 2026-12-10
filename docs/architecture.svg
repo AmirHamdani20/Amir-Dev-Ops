@@ -32,7 +32,7 @@
 
   <!-- Header -->
   <text x="640" y="54" text-anchor="middle" class="font title">Task Manager — End-to-End DevOps CI/CD, Cloud &amp; Kubernetes Architecture</text>
-  <text x="640" y="76" text-anchor="middle" class="font subtitle">Java 21 / Spring Boot  •  Nginx UI  •  PostgreSQL 16  •  Jenkins &amp; SonarQube  •  Docker Hub  •  AWS EC2 &amp; Ansible  •  Kubernetes (kind)</text>
+  <text x="640" y="76" text-anchor="middle" class="font subtitle">Java 21 / Spring Boot  •  Nginx UI  •  PostgreSQL 16  •  Jenkins &amp; SonarQube  •  Docker Hub  •  AWS EC2 &amp; Ansible  •  Kubernetes  •  Prometheus &amp; Grafana</text>
 
   <!-- ==================== 1. SOURCE CONTROL ==================== -->
   <rect x="42" y="102" width="178" height="322" rx="12" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.5"/>
