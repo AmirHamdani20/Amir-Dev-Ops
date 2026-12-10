@@ -1,6 +1,10 @@
 # Task Manager API
 
-A small task-management REST API built with Java 21, Spring Boot, Spring Data JPA, and PostgreSQL.
+A task-management web application and REST API built with Java 21, Spring Boot, Spring Data JPA, PostgreSQL, and an Nginx frontend, featuring an end-to-end DevOps pipeline with Jenkins, SonarQube, Docker Hub, AWS EC2, Ansible, and Kubernetes.
+
+## Project Architecture
+
+![Task Manager DevOps Architecture](docs/architecture.svg)
 
 ## Requirements
 
@@ -81,6 +85,32 @@ Example request:
 }
 ```
 
+## Automated Cloud Deployment (Docker Hub, AWS EC2 & Ansible)
+
+The main [Jenkinsfile](Jenkinsfile) runs a full CI/CD pipeline on every push to `main`:
+
+1. **CI (`java-agent-template`):** Checks out the repository, runs Maven build and JUnit tests (`mvn -B clean verify`), runs SonarQube static analysis, and archives the `.jar` artifact.
+2. **Release Tagging & Docker Hub Publish (`built-in`):** Tags both backend (`amirhamdani20/task-manager-app`) and frontend (`amirhamdani20/task-manager-frontend`) images with `<BUILD_NUMBER>-<git-short-sha>` and `latest`, then pushes them to Docker Hub using the Jenkins `dockerhub-creds` credential.
+3. **Direct Deployment to AWS EC2 Control Node (`webserver2`):** Uses the Jenkins SSH Agent (`ec2-ssh-key`) to install Docker and Docker Compose v2 on `webserver2`, copy [docker-compose.prod.yml](docker-compose.prod.yml), pull the exact release tag, and start the full stack on port `5000` (with PostgreSQL kept strictly on the internal Docker network).
+4. **Multi-Server Deployment via Ansible (`webserver3` & `webserver4`):** Installs `ansible-core` on `webserver2`, copies [ansible/inventory.ini](ansible/inventory.ini), [ansible/deploy.yml](ansible/deploy.yml), and [docker-compose.prod.yml](docker-compose.prod.yml), and runs `ansible-playbook` over private VPC IPs using SSH agent forwarding (`ssh -A`).
+
+## Kubernetes Orchestration
+
+Declarative manifests in [`kubernetes/`](kubernetes/) deploy the full Task Manager stack onto a 3-node `kind` Kubernetes cluster (1 control plane + 2 workers):
+
+- [`kubernetes/postgres.yaml`](kubernetes/postgres.yaml) — PostgreSQL 16 Deployment with `pg_isready` readiness probe and internal `ClusterIP` Service (`postgres:5432`)
+- [`kubernetes/backend.yaml`](kubernetes/backend.yaml) — Spring Boot API Deployment and internal `ClusterIP` Service (`app:8080`)
+- [`kubernetes/deployment.yaml`](kubernetes/deployment.yaml) — Nginx frontend Deployment (horizontally scaled to 6 replicas across worker nodes)
+- [`kubernetes/service.yaml`](kubernetes/service.yaml) — `NodePort` Service (`task-manager-service`) load-balancing HTTP traffic across all frontend Pods
+
+Deploy and access locally via port-forwarding:
+
+```shell
+kubectl apply -f kubernetes/
+kubectl get deployments,replicasets,pods,services
+kubectl port-forward service/task-manager-service 8085:80
+```
+
 ## Run tests
 
 ```shell
@@ -96,11 +126,3 @@ docker compose down
 ```
 
 Use `docker compose down -v` to also remove the persisted database volume.
-
-## Run tests locally
-
-```shell
-mvn test
-```
-
-Tests use an in-memory H2 database and do not require Docker or a running PostgreSQL server.
