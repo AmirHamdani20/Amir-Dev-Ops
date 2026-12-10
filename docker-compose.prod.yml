@@ -1,0 +1,41 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: task-manager-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-task_manager}
+      POSTGRES_USER: ${POSTGRES_USER:-task_manager}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-task_manager}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    image: amirhamdani20/task-manager-app:${IMAGE_TAG:-latest}
+    container_name: task-manager-app
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-task_manager}
+      DB_USERNAME: ${POSTGRES_USER:-task_manager}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-task_manager}
+      JAVA_TOOL_OPTIONS: "-Xms128m -Xmx384m"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  frontend:
+    image: amirhamdani20/task-manager-frontend:${IMAGE_TAG:-latest}
+    container_name: task-manager-frontend
+    restart: unless-stopped
+    ports:
+      - "5000:80"
+    depends_on:
+      - app
+
+volumes:
+  postgres_data:
