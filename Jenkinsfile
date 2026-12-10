@@ -66,6 +66,7 @@ pipeline {
                         script {
                             def gitSha = sh(script: 'git rev-parse --short HEAD', returnStdout: true).trim()
                             env.IMAGE_TAG = "${env.BUILD_NUMBER}-${gitSha}"
+                            currentBuild.displayName = "#${env.BUILD_NUMBER} (${env.IMAGE_TAG})"
                             echo "Publishing and deploying release tag: ${env.IMAGE_TAG}"
                         }
                     }
