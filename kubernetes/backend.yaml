@@ -1,0 +1,41 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-manager-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: task-manager-app
+  template:
+    metadata:
+      labels:
+        app: task-manager-app
+    spec:
+      containers:
+        - name: task-manager-app
+          image: amirhamdani20/task-manager-app:6-c61fa0d
+          ports:
+            - containerPort: 8080
+          env:
+            - name: DB_URL
+              value: jdbc:postgresql://postgres:5432/task_manager
+            - name: DB_USERNAME
+              value: task_manager
+            - name: DB_PASSWORD
+              value: task_manager
+            - name: JAVA_TOOL_OPTIONS
+              value: "-Xms128m -Xmx384m"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: app
+spec:
+  type: ClusterIP
+  selector:
+    app: task-manager-app
+  ports:
+    - protocol: TCP
+      port: 8080
+      targetPort: 8080

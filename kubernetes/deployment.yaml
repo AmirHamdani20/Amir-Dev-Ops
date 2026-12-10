@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: task-manager-frontend
+spec:
+  replicas: 6
+  selector:
+    matchLabels:
+      app: task-manager-frontend
+  template:
+    metadata:
+      labels:
+        app: task-manager-frontend
+    spec:
+      containers:
+        - name: task-manager-frontend
+          image: amirhamdani20/task-manager-frontend:6-c61fa0d
+          ports:
+            - containerPort: 80
